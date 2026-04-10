@@ -1,93 +1,95 @@
-import React, { Component } from 'react';
+import React, { useState, useEffect } from "react";
 import {
+  SafeAreaView,
   StyleSheet,
   Text,
+  View,
   TextInput,
   TouchableOpacity,
-  View,
   Image,
-  StatusBar,
-} from 'react-native';
-import KartuProfil from './components/KartuProfil';
+  StatusBar
+} from "react-native";
 
-export default class App extends Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      isHadir: false,
-      jamRealtime: '--:--:--',
-      waktuAbsen: '',
-      kodeKelas: '',
-    };
+const KartuProfil = ({ student }) => {
+  return (
+    <View style={styles.profileCard}>
+      <View style={styles.avatarContainer}>
+        <Image
+          source={{ uri: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
+          style={styles.avatar}
+        />
+      </View>
+      <View style={styles.profileInfo}>
+        <Text style={styles.profileName}>{student.nama}</Text>
+        <Text style={styles.profileNim}>{student.nim}</Text>
+        <Text style={styles.profileClass}>{student.kelas}</Text>
+      </View>
+    </View>
+  );
+};
 
-    this.studentData = {
-      name: 'Mahasiswa Praktikum',
-      nim: '202410101234',
-      prodi: 'TRPL - Teknologi Rekayasa Perangkat Lunak',
-    };
-  }
+export default function App() {
+  const [jamRealtime, setJamRealtime] = useState("--:--:--");
+  const [isHadir, setIsHadir] = useState(false);
+  const [waktuAbsen, setWaktuAbsen] = useState("");
+  const [kodeKelas, setKodeKelas] = useState("");
+  const studentData = {
+    nama: "Rafli Nova Ramadhan",
+    nim: "0920240026",
+    kelas: "TRPL - Politeknik Astra"
+  };
 
-  componentDidMount() {
-    console.log('[MOUNTING] Aplikasi Presensi Dibuka.');
-    this.intervalJam = setInterval(() => {
+  useEffect(() => {
+    const intervalJam = setInterval(() => {
       const waktu = new Date().toLocaleTimeString('id-ID', {
         hour: '2-digit',
         minute: '2-digit',
-        second: '2-digit',
+        second: '2-digit'
       });
-      this.setState({ jamRealtime: waktu });
+      setJamRealtime(waktu);
     }, 1000);
-  }
 
-  componentDidUpdate(prevProps, prevState) {
-    if (this.state.isHadir === true && prevState.isHadir === false) {
-      console.log(`[UPDATING] Sukses presensi pada pukul: ${this.state.waktuAbsen}`);
+    return () => {
+      clearInterval(intervalJam);
+    };
+  }, []); 
+
+  useEffect(() => {
+    if (isHadir === true) {
     }
-  }
+  }, [isHadir, waktuAbsen]);
 
-  componentWillUnmount() {
-    console.log('[UNMOUNTING] Aplikasi Ditutup. Membersihkan memori...');
-    clearInterval(this.intervalJam);
-  }
-
-  handleAbsen = () => {
-    if (this.state.kodeKelas.trim() === '') {
+  const handleAbsen = () => {
+    if (kodeKelas.trim() === '') {
       alert('Masukkan kode kelas terlebih dahulu!');
       return;
     }
 
-    this.setState({
-      isHadir: true,
-      waktuAbsen: this.state.jamRealtime,
-    });
+    setIsHadir(true);
+    setWaktuAbsen(jamRealtime);
   };
 
-  render() {
-    return (
-      <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#0056A0" />
-        
+  return (
+    <>
+      <StatusBar barStyle="light-content" backgroundColor="#3498DB" />
+      <SafeAreaView style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Sistem Presensi</Text>
-          <Text style={styles.clockText}>{this.state.jamRealtime}</Text>
+          <Text style={styles.clockText}>{jamRealtime}</Text>
         </View>
+        <KartuProfil student={studentData} />
 
-        <KartuProfil student={this.studentData} />
-
+   
         <View style={styles.actionSection}>
-          {this.state.isHadir ? (
+          {isHadir ? (
             <View style={styles.successCard}>
               <Image
                 source={{ uri: 'https://cdn-icons-png.flaticon.com/512/190/190411.png' }}
                 style={styles.successIcon}
               />
               <Text style={styles.successText}>Presensi Berhasil!</Text>
-              <Text style={styles.timeText}>
-                Tercatat pada: {this.state.waktuAbsen} WIB
-              </Text>
-              <Text style={styles.codeText}>
-                Kode Terverifikasi: {this.state.kodeKelas}
-              </Text>
+              <Text style={styles.timeText}>Tercatat pada: {waktuAbsen} WIB</Text>
+              <Text style={styles.codeText}>Kode Terverifikasi: {kodeKelas}</Text>
             </View>
           ) : (
             <View style={styles.inputCard}>
@@ -97,101 +99,121 @@ export default class App extends Component {
               <TextInput
                 style={styles.input}
                 placeholder="Contoh: TRPL-03"
-                value={this.state.kodeKelas}
-                onChangeText={(text) => this.setState({ kodeKelas: text })}
+                placeholderTextColor="#999"
+                value={kodeKelas}
+                onChangeText={setKodeKelas}
                 autoCapitalize="characters"
               />
 
-              <TouchableOpacity
-                style={styles.buttonSubmit}
-                onPress={this.handleAbsen}
-              >
+              <TouchableOpacity style={styles.buttonSubmit} onPress={handleAbsen}>
                 <Text style={styles.buttonText}>Konfirmasi Kehadiran</Text>
               </TouchableOpacity>
             </View>
           )}
         </View>
-      </View>
-    );
-  }
+      </SafeAreaView>
+    </>
+  );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F6F9',
-    paddingTop: 40,
+    backgroundColor: '#F5F7FA',
   },
   header: {
-    backgroundColor: '#0056A0',
-    paddingVertical: 20,
+    backgroundColor: '#3498DB', 
+    paddingTop: 50,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
     alignItems: 'center',
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
-    marginBottom: 20,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   headerTitle: {
-    color: '#fff',
-    fontSize: 22,
+    fontSize: 40,
     fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginBottom: 8,
   },
   clockText: {
-    color: '#D1E8FF',
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginTop: 8,
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1f0746', 
+    fontVariant: ['tabular-nums'],
   },
-  actionSection: {
-    marginTop: 30,
-    marginHorizontal: 20,
+  profileCard: {
+    backgroundColor: '#FFFFFF',
+    margin: 20,
+    padding: 16,
+    borderRadius: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  avatarContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#E8F4FD',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+  },
+  avatar: {
+    width: 45,
+    height: 45,
+    borderRadius: 22.5,
+  },
+  profileInfo: {
     flex: 1,
   },
-  inputCard: {
-    backgroundColor: '#fff',
-    padding: 20,
-    borderRadius: 12,
-    elevation: 2,
-  },
-  instructionText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 5,
-  },
-  noteText: {
-    fontSize: 12,
-    color: '#888',
-    marginBottom: 15,
-    fontStyle: 'italic',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    backgroundColor: '#FAFAFA',
-    marginBottom: 20,
-    color: '#333',
-  },
-  buttonSubmit: {
-    backgroundColor: '#0056A0',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
+  profileName: {
+    fontSize: 18,
     fontWeight: 'bold',
+    color: '#2C3E50',
+  },
+  profileNim: {
+    fontSize: 14,
+    color: '#7F8C8D',
+    marginTop: 4,
+  },
+  profileClass: {
+    fontSize: 14,
+    color: '#3498DB',
+    marginTop: 2,
+    fontWeight: '500',
+  },
+  actionSection: {
+    flex: 1,
+    marginHorizontal: 20,
+  },
+  inputCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 15,
+    padding: 20,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
   },
   successCard: {
-    backgroundColor: '#E8F5E9',
-    padding: 30,
-    borderRadius: 12,
+    backgroundColor: '#D5F5E3',
+    borderRadius: 15,
+    padding: 25,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#C8E6C9',
+    borderColor: '#27AE60',
   },
   successIcon: {
     width: 80,
@@ -199,20 +221,51 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   successText: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#2E7032',
+    color: '#27AE60',
     marginBottom: 10,
   },
   timeText: {
     fontSize: 16,
-    color: '#388E3C',
+    color: '#2C3E50',
     marginBottom: 5,
   },
   codeText: {
     fontSize: 14,
-    color: '#666',
-    marginTop: 10,
-    fontFamily: 'monospace',
+    color: '#7F8C8D',
+    marginTop: 5,
+  },
+  instructionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#2C3E50',
+    marginBottom: 8,
+  },
+  noteText: {
+    fontSize: 12,
+    color: '#95A5A6',
+    marginBottom: 15,
+    fontStyle: 'italic',
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#BDC3C7',
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 16,
+    backgroundColor: '#FFFFFF',
+    marginBottom: 20,
+  },
+  buttonSubmit: {
+    backgroundColor: '#3498DB',
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
