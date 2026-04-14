@@ -1,271 +1,247 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react';
 import {
   SafeAreaView,
-  StyleSheet,
-  Text,
+  ScrollView,
   View,
-  TextInput,
+  Text,
   TouchableOpacity,
-  Image,
-  StatusBar
-} from "react-native";
+  FlatList,
+  Alert,
+  StyleSheet
+} from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';  // <-- PERUBAHAN DISINI
 
-const KartuProfil = ({ student }) => {
-  return (
-    <View style={styles.profileCard}>
-      <View style={styles.avatarContainer}>
-        <Image
-          source={{ uri: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}
-          style={styles.avatar}
-        />
-      </View>
-      <View style={styles.profileInfo}>
-        <Text style={styles.profileName}>{student.nama}</Text>
-        <Text style={styles.profileNim}>{student.nim}</Text>
-        <Text style={styles.profileClass}>{student.kelas}</Text>
-      </View>
-    </View>
-  );
-};
+// Data awal (Initial State)
+const initialHistory = [
+  { id: "1", course: "Web Programming", date: "2026-03-01", status: "Present" },
+  { id: "2", course: "Database System", date: "2026-03-02", status: "Present" },
+];
 
 export default function App() {
-  const [jamRealtime, setJamRealtime] = useState("--:--:--");
-  const [isHadir, setIsHadir] = useState(false);
-  const [waktuAbsen, setWaktuAbsen] = useState("");
-  const [kodeKelas, setKodeKelas] = useState("");
-  const studentData = {
-    nama: "Rafli Nova Ramadhan",
-    nim: "0920240026",
-    kelas: "TRPL - Politeknik Astra"
-  };
+  // 1. STATE UNTUK RIWAYAT PRESENSI
+  const [historyData, setHistoryData] = useState(initialHistory);
+  
+  // 2. STATE UNTUK STATUS TOMBOL CHECK-IN
+  const [isCheckedIn, setIsCheckedIn] = useState(false);
+  
+  // 3. STATE UNTUK JAM DIGITAL
+  const [currentTime, setCurrentTime] = useState('Memuat jam...');
 
+  // useEffect untuk Jam Real-time
   useEffect(() => {
-    const intervalJam = setInterval(() => {
-      const waktu = new Date().toLocaleTimeString('id-ID', {
+    const updateClock = () => {
+      const now = new Date();
+      const timeString = now.toLocaleTimeString('id-ID', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit'
       });
-      setJamRealtime(waktu);
-    }, 1000);
-
-    return () => {
-      clearInterval(intervalJam);
+      setCurrentTime(timeString);
     };
-  }, []); 
 
-  useEffect(() => {
-    if (isHadir === true) {
-    }
-  }, [isHadir, waktuAbsen]);
+    const intervalId = setInterval(updateClock, 1000);
+    updateClock();
 
-  const handleAbsen = () => {
-    if (kodeKelas.trim() === '') {
-      alert('Masukkan kode kelas terlebih dahulu!');
+    return () => clearInterval(intervalId);
+  }, []);
+
+  // FUNGSI LOGIKA ABSEN
+  const handleCheckIn = () => {
+    if (isCheckedIn) {
+      Alert.alert("Perhatian", "Anda sudah melakukan Check In untuk kelas ini.");
       return;
     }
 
-    setIsHadir(true);
-    setWaktuAbsen(jamRealtime);
+    const newAttendance = {
+      id: Date.now().toString(),
+      course: "Mobile Programming",
+      date: new Date().toLocaleDateString('id-ID'),
+      status: "Present"
+    };
+
+    setHistoryData([newAttendance, ...historyData]);
+    setIsCheckedIn(true);
+    Alert.alert("Sukses", `Berhasil Check In pada pukul ${currentTime}`);
   };
 
+  const renderItem = ({ item }) => (
+    <View style={styles.historyItem}>
+      <View style={styles.historyInfo}>
+        <Text style={styles.historyCourse}>{item.course}</Text>
+        <Text style={styles.historyDate}>{item.date}</Text>
+      </View>
+      <View style={[styles.statusBadge, item.status === 'Present' ? styles.statusPresent : styles.statusAbsent]}>
+        <Text style={styles.statusText}>{item.status}</Text>
+      </View>
+    </View>
+  );
+
   return (
-    <>
-      <StatusBar barStyle="light-content" backgroundColor="#3498DB" />
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Sistem Presensi</Text>
-          <Text style={styles.clockText}>{jamRealtime}</Text>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>Attendance App</Text>
+          <Text style={styles.clockText}>{currentTime}</Text>
         </View>
-        <KartuProfil student={studentData} />
 
-   
-        <View style={styles.actionSection}>
-          {isHadir ? (
-            <View style={styles.successCard}>
-              <Image
-                source={{ uri: 'https://cdn-icons-png.flaticon.com/512/190/190411.png' }}
-                style={styles.successIcon}
-              />
-              <Text style={styles.successText}>Presensi Berhasil!</Text>
-              <Text style={styles.timeText}>Tercatat pada: {waktuAbsen} WIB</Text>
-              <Text style={styles.codeText}>Kode Terverifikasi: {kodeKelas}</Text>
-            </View>
-          ) : (
-            <View style={styles.inputCard}>
-              <Text style={styles.instructionText}>Masukkan Kode Kelas:</Text>
-              <Text style={styles.noteText}>Simulasi dari hasil Scan QR Kamera</Text>
-
-              <TextInput
-                style={styles.input}
-                placeholder="Contoh: TRPL-03"
-                placeholderTextColor="#999"
-                value={kodeKelas}
-                onChangeText={setKodeKelas}
-                autoCapitalize="characters"
-              />
-
-              <TouchableOpacity style={styles.buttonSubmit} onPress={handleAbsen}>
-                <Text style={styles.buttonText}>Konfirmasi Kehadiran</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+        <View style={styles.card}>
+          <View style={styles.icon}>
+            <MaterialIcons name="person" size={40} color="#555" />
+          </View>
+          <View>
+            <Text style={styles.name}>Rafli Nova Ramadhan</Text>
+            <Text>NIM: 0920240026</Text>
+            <Text>Class: Informatika-2B</Text>
+          </View>
         </View>
-      </SafeAreaView>
-    </>
+
+        <View style={styles.classCard}>
+          <Text style={styles.subtitle}>Today's Class</Text>
+          <Text>Mobile Programming</Text>
+          <Text>08:00 - 10:00</Text>
+          <Text>Lab 3</Text>
+
+          <TouchableOpacity 
+            style={[styles.button, isCheckedIn ? styles.buttonDisabled : styles.buttonActive]}
+            onPress={handleCheckIn}
+            disabled={isCheckedIn}
+          >
+            <Text style={styles.buttonText}>
+              {isCheckedIn ? "CHECKED IN" : "CHECK IN"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.classCard}>
+          <Text style={styles.subtitle}>Attendance History</Text>
+          
+          <FlatList
+            data={historyData}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            scrollEnabled={false}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F7FA',
+    backgroundColor: '#f5f5f5',
   },
-  header: {
-    backgroundColor: '#3498DB', 
-    paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
+  content: {
+    padding: 16,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-    elevation: 5,
+    marginBottom: 10,
+  },
+  clockText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#007AFF',
+    fontVariant: ['tabular-nums'],
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  card: {
+    flexDirection: 'row',
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-  },
-  headerTitle: {
-    fontSize: 40,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 8,
-  },
-  clockText: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#1f0746', 
-    fontVariant: ['tabular-nums'],
-  },
-  profileCard: {
-    backgroundColor: '#FFFFFF',
-    margin: 20,
-    padding: 16,
-    borderRadius: 15,
-    flexDirection: 'row',
-    alignItems: 'center',
     elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
   },
-  avatarContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#E8F4FD',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
+  icon: {
+    marginRight: 16,
   },
-  avatar: {
-    width: 45,
-    height: 45,
-    borderRadius: 22.5,
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  profileName: {
+  name: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#2C3E50',
+    color: '#333',
   },
-  profileNim: {
-    fontSize: 14,
-    color: '#7F8C8D',
-    marginTop: 4,
-  },
-  profileClass: {
-    fontSize: 14,
-    color: '#3498DB',
-    marginTop: 2,
-    fontWeight: '500',
-  },
-  actionSection: {
-    flex: 1,
-    marginHorizontal: 20,
-  },
-  inputCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 15,
-    padding: 20,
-    elevation: 3,
+  classCard: {
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  successCard: {
-    backgroundColor: '#D5F5E3',
-    borderRadius: 15,
-    padding: 25,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#27AE60',
-  },
-  successIcon: {
-    width: 80,
-    height: 80,
-    marginBottom: 15,
-  },
-  successText: {
-    fontSize: 20,
+  subtitle: {
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#27AE60',
-    marginBottom: 10,
+    marginBottom: 12,
+    color: '#333',
   },
-  timeText: {
-    fontSize: 16,
-    color: '#2C3E50',
-    marginBottom: 5,
-  },
-  codeText: {
-    fontSize: 14,
-    color: '#7F8C8D',
-    marginTop: 5,
-  },
-  instructionText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#2C3E50',
-    marginBottom: 8,
-  },
-  noteText: {
-    fontSize: 12,
-    color: '#95A5A6',
-    marginBottom: 15,
-    fontStyle: 'italic',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#BDC3C7',
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 16,
-    backgroundColor: '#FFFFFF',
-    marginBottom: 20,
-  },
-  buttonSubmit: {
-    backgroundColor: '#3498DB',
-    paddingVertical: 14,
-    borderRadius: 10,
+  button: {
+    marginTop: 12,
+    paddingVertical: 12,
+    borderRadius: 8,
     alignItems: 'center',
+  },
+  buttonActive: {
+    backgroundColor: "#007AFF",
+  },
+  buttonDisabled: {
+    backgroundColor: "#A0C4FF",
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: 'white',
     fontSize: 16,
+    fontWeight: 'bold',
+  },
+  historyItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  historyInfo: {
+    flex: 1,
+  },
+  historyCourse: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#333',
+  },
+  historyDate: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 2,
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  statusPresent: {
+    backgroundColor: '#4CAF50',
+  },
+  statusAbsent: {
+    backgroundColor: '#f44336',
+  },
+  statusText: {
+    color: 'white',
+    fontSize: 12,
     fontWeight: 'bold',
   },
 });
